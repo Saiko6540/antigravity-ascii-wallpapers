@@ -514,7 +514,7 @@
     return csrf;
   }
   async function loadQuota(){
-    if(!alive||suspended||!prefs.quota||document.hidden||!/^https:\/\/127\.0\.0\.1:\d+$/.test(location.origin))return;
+    if(!alive||suspended||!prefs.quota||document.hidden||!/^https?:\/\/127\.0\.0\.1:\d+$/.test(location.origin))return;
     const seq=++quotaSeq;quotaAbort?.abort();
     const ctrl=new AbortController();quotaAbort=ctrl;quotaLoading=true;
     const tmo=setTimeout(()=>ctrl.abort(),8000);

@@ -1016,6 +1016,17 @@ async function runTrack2AsyncTests() {
     await flushMicro();
     assert.strictEqual(seenCookieToks[0], 'tok_cookie==', 'document.cookie csrfToken= fallback must preserve = padding');
     uiCookie.window.__agyAsciiDispose();
+
+    // Antigravity 2.41 Hub UI is served over http on loopback: quota must still load there
+    let httpRpcs = 0;
+    const uiHttp = createUiHarness(false, {
+      origin: 'http://127.0.0.1:43210',
+      cookie: 'csrfToken=tok_http',
+      fetch: () => { httpRpcs++; return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ response: { groups: [] } }) }); }
+    });
+    await flushMicro();
+    assert(httpRpcs > 0, 'quota must be requested on the http loopback Hub origin');
+    uiHttp.window.__agyAsciiDispose();
   }
 
   // Test 17 (Track 2 Task 2): delayed originalChrome capture, Off-mode host palette, !full overlay, hover/artifact/bubble CSS
@@ -1267,7 +1278,8 @@ async function runTrack2AsyncTests() {
         { senderFrame: { url: 'https://127.0.0.1:43210/', parent: null }, sender: { mainFrame: {} } },
         { senderFrame: mainFrameObj, sender: { mainFrame: mainFrameObj, getType: () => 'webview' } },
         { senderFrame: { url: 'https://evil.example/', parent: null }, sender: { mainFrame: mainFrameObj } },
-        { senderFrame: { url: 'http://127.0.0.1:43210/', parent: null }, sender: { mainFrame: mainFrameObj } }
+        { senderFrame: { url: 'http://localhost:43210/', parent: null }, sender: { mainFrame: mainFrameObj } },
+        { senderFrame: { url: 'http://127.0.0.1.evil.example:43210/', parent: null }, sender: { mainFrame: mainFrameObj } }
       ];
       for (const ev of untrustedEvents) {
         assert.throws(() => getFn(ev), /Unsupported wallpaper origin/, 'get must reject untrusted frame/webview/origin');
@@ -1280,6 +1292,10 @@ async function runTrack2AsyncTests() {
       }
 
       assert.deepStrictEqual(getFn(goodEvent), {}, 'Initial get with missing userData dir must return empty object');
+      // Antigravity 2.41 serves the Hub UI over plain http on loopback; older builds used https.
+      const httpFrame = { url: 'http://127.0.0.1:43210/', parent: null };
+      const httpEvent = { senderFrame: httpFrame, sender: { mainFrame: httpFrame, getType: () => 'window' } };
+      assert.doesNotThrow(() => getFn(httpEvent), 'get must accept the http loopback Hub origin');
       saveFn(goodEvent, { 'asciiWallpaperPreferences.v1': validPayload({ theme: 'off' }) });
       const savedOff = getFn(goodEvent);
       assert(JSON.parse(savedOff['asciiWallpaperPreferences.v1']).theme === 'off', 'Valid off preference must persist across missing userData dir');
