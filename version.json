@@ -1,4 +1,4 @@
 {
   "version": "1.3.2",
-  "notes": "v1.3.2: Fix themes not saving (\"Could not save this theme\") and the quota indicator not loading on Antigravity builds that serve the window over http"
+  "notes": "v1.3.2: Fix themes not saving (\"Could not save this theme\") and the quota indicator not loading on Antigravity builds that serve the window over http, and the Themes button covering \"Open IDE\""
 }

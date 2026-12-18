@@ -2124,6 +2124,41 @@ async function runTrack2AsyncTests() {
     assert(ps1Src.includes('& $nodeExe @nodeArgs | Out-Host'), 'install.ps1 must pipe node output to Out-Host so Invoke-WallpaperInstaller does not swallow it');
   }
 
+  // Test 31: every button in Antigravity's pane toolbar (e.g. "Open IDE") belongs to the native cluster, so Themes never covers it.
+  {
+    const titlebar = (sidePanelOpen) => createUiHarness(false, {
+      innerWidth: 1668,
+      setup: ({ document, makeEl }) => {
+        const add = (parent, tag, testid, left, width, top = 11, height = 28) => {
+          const el = makeEl(tag);
+          el.setAttribute('data-testid', testid);
+          el._rect = { left, top, width, height, right: left + width, bottom: top + height };
+          parent.append(el);
+          return el;
+        };
+        const x = sidePanelOpen ? 1039 : 1427;
+        const tools = add(document.body, 'div', 'pane-titlebar-toolbar', x, sidePanelOpen ? 113 : 241);
+        add(tools, 'button', 'titlebar-more-actions', x, 28);
+        add(tools, 'button', 'open-editor-empty', x + 32, 73);
+        if (sidePanelOpen) {
+          add(document.body, 'div', 'side-panel-drag-spacer', 1159, 337, 4, 41);
+          add(document.body, 'button', 'toggle-maximize-pane', 1504, 28);
+        }
+        add(document.body, 'button', 'toggle-aux-sidebar', 1536, 28);
+        add(document.body, 'div', 'window-controls-reserve', 1564, 104, 0, 46);
+      }
+    });
+    const right = ui => ui.getHost().shadowRoot.querySelector('.trigger').style.right;
+    const closed = titlebar(false);
+    await flushMicro();
+    assert.strictEqual(right(closed), (1668 - 1427 + 6) + 'px', 'Themes must sit left of the Open IDE cluster when the side panel is closed');
+    closed.window.__agyAsciiDispose();
+    const opened = titlebar(true);
+    await flushMicro();
+    assert.strictEqual(right(opened), (1668 - 1504 + 6) + 'px', 'A toolbar left of the side panel header must not move Themes');
+    opened.window.__agyAsciiDispose();
+  }
+
   console.log('Tests passed.');
 }
 
